@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html><head>
+<meta name="description" content="Srinivasa Ramanujan Conference 2026 community photo upload and gallery." /><base target="_self"><style>
+:root{--blue:#1456a0;--blue2:#2377d4;--ink:#14243a;--muted:#64748b;--line:#e5edf6;--bg:#f5f8fc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,sans-serif}
+header{background:linear-gradient(120deg,#103d78,#2478ce);color:white;padding:38px 20px 32px;text-align:center}
+.wrap{max-width:1080px;margin:auto;padding:22px 18px 55px}.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:700;opacity:.8}
+h1{font-size:clamp(27px,5vw,42px);line-height:1.1;margin:10px 0}.sub{opacity:.9;margin:0}
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+button{border:0;border-radius:11px;padding:12px 18px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff}
+button:disabled{opacity:.55;cursor:wait}.light{background:#fff;color:var(--blue)}.outline{background:#eef5ff;color:var(--blue)}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0;box-shadow:0 8px 24px #163b6509}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}.photo{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.photo img{width:100%;height:190px;object-fit:cover;display:block;background:#e9eff7}.meta{padding:10px 12px;font-size:12px;color:var(--muted)}
+label{display:block;font-weight:700;margin:12px 0 6px}input,select{width:100%;padding:12px;border:1px solid #ccd8e6;border-radius:10px;font:inherit;background:white}
+.drop{border:2px dashed #9db8d8;background:#f7fbff;border-radius:14px;padding:25px;text-align:center;margin:15px 0}
+.muted{color:var(--muted);font-size:13px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.status{padding:12px;border-radius:10px;background:#edf5ff;color:#164c88;margin-top:12px;display:none}
+.admin{border-top:1px solid var(--line);margin-top:36px;padding-top:20px}.hidden{display:none!important}
+.review-actions{display:flex;gap:7px;padding:10px}.review-actions button{flex:1;padding:9px 5px;font-size:12px}
+.danger{background:#a83232}.pill{display:inline-block;background:#eaf2fc;color:#17569a;border-radius:99px;padding:4px 9px;font-size:11px}
+.daytabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.daytabs button.active{background:#1456a0;color:#fff}.daytabs button{background:#eaf2fc;color:#1456a0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:600px){header{padding-top:30px}.card{padding:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.photo img{height:140px}}
+
+/* Vercel deployment API settings */
+</style></head><body>
+<header><div class="eyebrow">SASTRA • Conference Photo Collection</div><h1>Srinivasa Ramanujan Conference 2026</h1><p class="sub">Moments &amp; Memories — Capture. Upload. Share.</p>
+<div class="actions"><button class="light" onclick="showUpload()">Upload Photos</button><button class="outline" onclick="showGallery()">Explore Gallery</button></div></header>
+<main class="wrap">
+<section class="card" id="upload"><h2>Share your conference moments</h2><p class="muted">No Google sign-in required. Select the conference day, then upload up to 5 JPG, PNG or WEBP photos (8 MB each). Submissions appear after admin approval.</p>
+<label for="day">Conference day</label><select id="day"><option>Day 1</option><option>Day 2</option><option>Day 3</option></select>
+<label for="contributor">Your name (optional)</label><input id="contributor" maxlength="80" placeholder="Enter your name">
+<label for="category">Photo category</label><select id="category"><option>Speakers &amp; Guests</option><option>Conference Sessions</option><option>Audience &amp; Participants</option><option>Inauguration</option><option>Group Photographs</option><option>Behind the Scenes</option><option>Other Moments</option></select>
+<div class="drop"><strong>Select your photos</strong><p class="muted">Choose images from your phone or computer</p><input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple><div id="fileNames" class="muted"></div></div>
+<input id="website" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true"><button id="uploadBtn" onclick="uploadPhotos()">Submit Photos</button><div id="uploadStatus" class="status" role="status"></div>
+<p class="muted">By uploading, you confirm that you have permission to share these photographs and understand that approved photos may be publicly viewed and downloaded.</p></section>
+<section class="card" id="gallerySection"><div class="row"><div><h2 style="margin:0">Conference Gallery</h2><p class="muted" style="margin:4px 0">Browse each day separately.</p></div><button class="outline" onclick="loadGallery()">Refresh Gallery</button></div>
+<div class="daytabs" id="galleryTabs"><button class="active" onclick="setGalleryDay('Day 1',this)">Day 1</button><button onclick="setGalleryDay('Day 2',this)">Day 2</button><button onclick="setGalleryDay('Day 3',this)">Day 3</button></div>
+<h3 id="galleryHeading">Day 1 Gallery</h3><div id="gallery" class="grid"><p class="muted">Loading gallery…</p></div></section>
+<section class="admin"><h3>Organizer access</h3><div id="loginBox" class="card"><p class="muted">Private photo moderation dashboard.</p><label for="adminPassword">Admin password</label><input id="adminPassword" type="password" autocomplete="current-password"><button onclick="adminLogin()">Sign in</button><div id="loginStatus" class="status"></div></div>
+<div id="adminPanel" class="hidden"><div class="row"><h2>Photo moderation</h2><button class="outline" onclick="loadAdmin()">Refresh</button><button class="danger" onclick="logout()">Sign out</button></div>
+<label for="adminDay">Filter by day</label><select id="adminDay" onchange="loadAdmin()"><option value="">All days</option><option>Day 1</option><option>Day 2</option><option>Day 3</option></select>
+<label for="adminStatus">Filter by status</label><select id="adminStatus" onchange="loadAdmin()"><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></select><div id="adminPhotos" class="grid"></div></div></section>
+</main><footer>Srinivasa Ramanujan Conference 2026 · Moments &amp; Memories</footer>
+<script>
+const API_URL = (window.PORTAL_API_URL || '').trim(); // Set this to your Apps Script /exec URL.
+function apiPost(payload) {
+  if (!API_URL) return Promise.reject(new Error('Portal backend is not configured yet. Set the Apps Script Web App URL in API_URL.'));
+  return fetch(API_URL, { method:'POST', redirect:'follow', body:JSON.stringify(payload) })
+    .then(r=>r.text()).then(t=>{ let v; try { v=JSON.parse(t); } catch(e) { throw new Error('Backend response was not JSON. Check Apps Script deployment.'); }
+      if (!v.ok) throw new Error(v.error || 'Backend request failed.'); return v.data; });
+}
+function apiGallery(day) {
+  if (!API_URL) return Promise.reject(new Error('Portal backend is not configured yet.'));
+  return new Promise((resolve,reject)=>{
+    const cb='portalGallery_'+Date.now()+'_'+Math.floor(Math.random()*100000);
+    const s=document.createElement('script');
+    const cleanup=()=>{try{delete window[cb];}catch(e){} s.remove();};
+    window[cb]=v=>{cleanup(); if(v&&v.ok)resolve(v.data); else reject(new Error(v&&v.error||'Gallery request failed'));};
+    s.onerror=()=>{cleanup();reject(new Error('Could not contact photo gallery backend.'));};
+    s.src=API_URL+'?action=gallery&day='+encodeURIComponent(day)+'&callback='+cb;
+    document.body.appendChild(s);
+  });
+}
+// Set this to the deployed Google Apps Script Web App URL ending in /exec.
+const API_URL = '/api/portal';
+function apiPost(body){
+  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(r=>r.json()).then(v=>{if(!v.ok)throw new Error(v.error||'Request failed');return v.data;});
+}
+function apiGallery(day){
+  return fetch(API_URL+'?action=gallery&day='+encodeURIComponent(day)).then(r=>r.json()).then(v=>{if(!v.ok)throw new Error(v.error||'Gallery request failed');return v.data;});
+}
+async function compressPhoto(file){
+  const image=await new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Could not read '+file.name))};img.src=url});
+  const scale=Math.min(1,1800/Math.max(image.width,image.height));const canvas=document.createElement('canvas');canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+  let quality=.82,blob=await new Promise(res=>canvas.toBlob(res,'image/jpeg',quality));
+  while(blob && blob.size>2400000 && quality>.48){quality-=.08;blob=await new Promise(res=>canvas.toBlob(res,'image/jpeg',quality));}
+  if(!blob || blob.size>2400000)throw new Error(file.name+' is too large even after compression.');
+  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name.replace(/\\.[^.]+$/,'')+'.jpg',mimeType:'image/jpeg',data:String(reader.result).split(',')[1]});reader.onerror=reject;reader.readAsDataURL(blob)});
+}
+let adminToken='',galleryDay='Day 1';const $=id=>document.getElementById(id);
+$('files').addEventListener('change',()=>{const fs=[...$('files').files];$('fileNames').textContent=fs.length?fs.length+' file(s) selected: '+fs.map(f=>f.name).join(', '):'';});
+function showUpload(){$('upload').scrollIntoView({behavior:'smooth'});}function showGallery(){$('gallerySection').scrollIntoView({behavior:'smooth'});}
+function msg(id,t){const e=$(id);e.textContent=t;e.style.display='block';}
+function readFile(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res({name:f.name,mimeType:f.type,data:String(r.result).split(',')[1]});r.onerror=rej;r.readAsDataURL(f);});}
+async function uploadPhotos(){const fs=[...$('files').files];if(!fs.length){msg('uploadStatus','Please select at least one photo.');return;}if(fs.length>5){msg('uploadStatus','Maximum 5 photos per submission.');return;}
+$('uploadBtn').disabled=true;$('uploadBtn').textContent='Preparing photos…';let sent=0;try{for(const file of fs){const encoded=await compressPhoto(file);$('uploadBtn').textContent='Uploading '+(sent+1)+' of '+fs.length+'…';const out=await apiPost({action:'submitPhotos',payload:{day:$('day').value,contributor:$('contributor').value,category:$('category').value,files:[encoded],website:$('website').value}});sent++;msg('uploadStatus',sent+' of '+fs.length+' photo(s) uploaded. '+(sent===fs.length?'They will appear after review.':''));} $('files').value='';$('fileNames').textContent='';}catch(e){msg('uploadStatus','Upload stopped after '+sent+' photo(s): '+(e.message||e));}finally{$('uploadBtn').disabled=false;$('uploadBtn').textContent='Submit Photos';}}
+function setGalleryDay(day,btn){galleryDay=day;document.querySelectorAll('#galleryTabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');loadGallery();}
+function loadGallery(){$('galleryHeading').textContent=galleryDay+' Gallery';$('gallery').innerHTML='<p class="muted">Loading…</p>';apiGallery(galleryDay).then(items=>{if(!items.length){$('gallery').innerHTML='<p class="muted">No approved photos for '+galleryDay+' yet.</p>';return;}$('gallery').innerHTML=items.map(p=>`<article class="photo"><a href="${p.viewUrl}" target="_blank" rel="noopener"><img loading="lazy" src="${p.imageUrl}" alt="${esc(p.name)}"></a><div class="meta"><b>${esc(p.category)}</b><br>Shared by ${esc(p.contributor)}</div></article>`).join('');}).catch(e=>$('gallery').textContent='Could not load gallery: '+e.message);}
+function adminLogin(){apiPost({action:'loginAdmin',password:$('adminPassword').value}).then(v=>{adminToken=v.token;$('loginBox').classList.add('hidden');$('adminPanel').classList.remove('hidden');loadAdmin();}).catch(e=>msg('loginStatus',e.message));}
+function loadAdmin(){$('adminPhotos').innerHTML='<p class="muted">Loading submissions…</p>';apiPost({action:'getAdminPhotos',token:adminToken,day:$('adminDay').value,status:$('adminStatus').value}).then(items=>{if(!items.length){$('adminPhotos').innerHTML='<p class="muted">No matching submissions.</p>';return;}$('adminPhotos').innerHTML=items.map(p=>`<article class="photo"><img loading="lazy" src="${p.imageUrl}" alt="${esc(p.name)}"><div class="meta"><b>${esc(p.name)}</b><br>${esc(p.day)} · ${esc(p.contributor)} · ${esc(p.category)}<br><span class="pill">${esc(p.status)}</span><br>${esc(p.uploadedAt)}</div><div class="review-actions">${p.status==='Pending'?`<button onclick="review('${p.id}','Approved')">Approve</button><button class="danger" onclick="review('${p.id}','Rejected')">Reject</button>`:''}<button class="danger" onclick="removePhoto('${p.id}')">Delete</button></div></article>`).join('');}).catch(e=>$('adminPhotos').textContent=e.message);}
+function review(id,d){apiPost({action:'reviewPhoto',token:adminToken,photoId:id,decision:d}).then(()=>{loadAdmin();loadGallery();}).catch(e=>alert(e.message));}
+function removePhoto(id){if(!confirm('Move this photo to Drive trash?'))return;apiPost({action:'deletePhoto',token:adminToken,photoId:id}).then(loadAdmin).catch(e=>alert(e.message));}
+function logout(){adminToken='';$('adminPanel').classList.add('hidden');$('loginBox').classList.remove('hidden');$('adminPassword').value='';}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+loadGallery();
+</script></body></html>
