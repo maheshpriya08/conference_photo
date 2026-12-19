@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html><head><base target="_top"><style>
+<html><head>
+<meta name="description" content="Srinivasa Ramanujan Conference 2026 community photo upload and gallery." /><base target="_top"><style>
 :root{--blue:#1456a0;--blue2:#2377d4;--ink:#14243a;--muted:#64748b;--line:#e5edf6;--bg:#f5f8fc}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,sans-serif}
 header{background:linear-gradient(120deg,#103d78,#2478ce);color:white;padding:38px 20px 32px;text-align:center}
@@ -21,6 +22,8 @@ label{display:block;font-weight:700;margin:12px 0 6px}input,select{width:100%;pa
 .daytabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.daytabs button.active{background:#1456a0;color:#fff}.daytabs button{background:#eaf2fc;color:#1456a0}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 @media(max-width:600px){header{padding-top:30px}.card{padding:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.photo img{height:140px}}
+
+/* Vercel deployment API settings */
 </style></head><body>
 <header><div class="eyebrow">SASTRA • Conference Photo Collection</div><h1>Srinivasa Ramanujan Conference 2026</h1><p class="sub">Moments &amp; Memories — Capture. Upload. Share.</p>
 <div class="actions"><button class="light" onclick="showUpload()">Upload Photos</button><button class="outline" onclick="showGallery()">Explore Gallery</button></div></header>
@@ -41,19 +44,38 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <label for="adminStatus">Filter by status</label><select id="adminStatus" onchange="loadAdmin()"><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></select><div id="adminPhotos" class="grid"></div></div></section>
 </main><footer>Srinivasa Ramanujan Conference 2026 · Moments &amp; Memories</footer>
 <script>
+const API_URL = (window.PORTAL_API_URL || '').trim(); // Set this to your Apps Script /exec URL.
+function apiPost(payload) {
+  if (!API_URL) return Promise.reject(new Error('Portal backend is not configured yet. Set the Apps Script Web App URL in API_URL.'));
+  return fetch(API_URL, { method:'POST', redirect:'follow', body:JSON.stringify(payload) })
+    .then(r=>r.text()).then(t=>{ let v; try { v=JSON.parse(t); } catch(e) { throw new Error('Backend response was not JSON. Check Apps Script deployment.'); }
+      if (!v.ok) throw new Error(v.error || 'Backend request failed.'); return v.data; });
+}
+function apiGallery(day) {
+  if (!API_URL) return Promise.reject(new Error('Portal backend is not configured yet.'));
+  return new Promise((resolve,reject)=>{
+    const cb='portalGallery_'+Date.now()+'_'+Math.floor(Math.random()*100000);
+    const s=document.createElement('script');
+    const cleanup=()=>{try{delete window[cb];}catch(e){} s.remove();};
+    window[cb]=v=>{cleanup(); if(v&&v.ok)resolve(v.data); else reject(new Error(v&&v.error||'Gallery request failed'));};
+    s.onerror=()=>{cleanup();reject(new Error('Could not contact photo gallery backend.'));};
+    s.src=API_URL+'?action=gallery&day='+encodeURIComponent(day)+'&callback='+cb;
+    document.body.appendChild(s);
+  });
+}
 let adminToken='',galleryDay='Day 1';const $=id=>document.getElementById(id);
 $('files').addEventListener('change',()=>{const fs=[...$('files').files];$('fileNames').textContent=fs.length?fs.length+' file(s) selected: '+fs.map(f=>f.name).join(', '):'';});
 function showUpload(){$('upload').scrollIntoView({behavior:'smooth'});}function showGallery(){$('gallerySection').scrollIntoView({behavior:'smooth'});}
 function msg(id,t){const e=$(id);e.textContent=t;e.style.display='block';}
 function readFile(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res({name:f.name,mimeType:f.type,data:String(r.result).split(',')[1]});r.onerror=rej;r.readAsDataURL(f);});}
 async function uploadPhotos(){const fs=[...$('files').files];if(!fs.length){msg('uploadStatus','Please select at least one photo.');return;}if(fs.length>5){msg('uploadStatus','Maximum 5 photos per upload.');return;}if(fs.some(f=>f.size>8*1024*1024)){msg('uploadStatus','Each photo must be 8 MB or smaller.');return;}
-$('uploadBtn').disabled=true;$('uploadBtn').textContent='Uploading…';try{const encoded=await Promise.all(fs.map(readFile));const out=await new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej).submitPhotos({day:$('day').value,contributor:$('contributor').value,category:$('category').value,files:encoded,website:$('website').value}));msg('uploadStatus',out.message+' They will appear after review.');$('files').value='';$('fileNames').textContent='';}catch(e){msg('uploadStatus','Upload failed: '+(e.message||e));}finally{$('uploadBtn').disabled=false;$('uploadBtn').textContent='Submit Photos';}}
+$('uploadBtn').disabled=true;$('uploadBtn').textContent='Uploading…';try{const encoded=await Promise.all(fs.map(readFile));const out=await apiPost({action:'submitPhotos',payload:{day:$('day').value,contributor:$('contributor').value,category:$('category').value,files:encoded,website:$('website').value}});msg('uploadStatus',out.message+' They will appear after review.');$('files').value='';$('fileNames').textContent='';}catch(e){msg('uploadStatus','Upload failed: '+(e.message||e));}finally{$('uploadBtn').disabled=false;$('uploadBtn').textContent='Submit Photos';}}
 function setGalleryDay(day,btn){galleryDay=day;document.querySelectorAll('#galleryTabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');loadGallery();}
-function loadGallery(){$('galleryHeading').textContent=galleryDay+' Gallery';$('gallery').innerHTML='<p class="muted">Loading…</p>';google.script.run.withSuccessHandler(items=>{if(!items.length){$('gallery').innerHTML='<p class="muted">No approved photos for '+galleryDay+' yet.</p>';return;}$('gallery').innerHTML=items.map(p=>`<article class="photo"><a href="${p.viewUrl}" target="_blank" rel="noopener"><img loading="lazy" src="${p.imageUrl}" alt="${esc(p.name)}"></a><div class="meta"><b>${esc(p.category)}</b><br>Shared by ${esc(p.contributor)}</div></article>`).join('');}).withFailureHandler(e=>$('gallery').textContent='Could not load gallery: '+e.message).getPublicGallery(galleryDay);}
-function adminLogin(){google.script.run.withSuccessHandler(t=>{adminToken=t;$('loginBox').classList.add('hidden');$('adminPanel').classList.remove('hidden');loadAdmin();}).withFailureHandler(e=>msg('loginStatus',e.message)).loginAdmin($('adminPassword').value);}
-function loadAdmin(){$('adminPhotos').innerHTML='<p class="muted">Loading submissions…</p>';google.script.run.withSuccessHandler(items=>{if(!items.length){$('adminPhotos').innerHTML='<p class="muted">No matching submissions.</p>';return;}$('adminPhotos').innerHTML=items.map(p=>`<article class="photo"><img loading="lazy" src="${p.imageUrl}" alt="${esc(p.name)}"><div class="meta"><b>${esc(p.name)}</b><br>${esc(p.day)} · ${esc(p.contributor)} · ${esc(p.category)}<br><span class="pill">${esc(p.status)}</span><br>${esc(p.uploadedAt)}</div><div class="review-actions">${p.status==='Pending'?`<button onclick="review('${p.id}','Approved')">Approve</button><button class="danger" onclick="review('${p.id}','Rejected')">Reject</button>`:''}<button class="danger" onclick="removePhoto('${p.id}')">Delete</button></div></article>`).join('');}).withFailureHandler(e=>$('adminPhotos').textContent=e.message).getAdminPhotos(adminToken,$('adminDay').value,$('adminStatus').value);}
-function review(id,d){google.script.run.withSuccessHandler(()=>{loadAdmin();loadGallery();}).withFailureHandler(e=>alert(e.message)).reviewPhoto(adminToken,id,d);}
-function removePhoto(id){if(!confirm('Move this photo to Drive trash?'))return;google.script.run.withSuccessHandler(loadAdmin).withFailureHandler(e=>alert(e.message)).deletePhoto(adminToken,id);}
+function loadGallery(){$('galleryHeading').textContent=galleryDay+' Gallery';$('gallery').innerHTML='<p class="muted">Loading…</p>';apiGallery(galleryDay).then(items=>{if(!items.length){$('gallery').innerHTML='<p class="muted">No approved photos for '+galleryDay+' yet.</p>';return;}$('gallery').innerHTML=items.map(p=>`<article class="photo"><a href="${p.viewUrl}" target="_blank" rel="noopener"><img loading="lazy" src="${p.imageUrl}" alt="${esc(p.name)}"></a><div class="meta"><b>${esc(p.category)}</b><br>Shared by ${esc(p.contributor)}</div></article>`).join('');}).catch(e=>$('gallery').textContent='Could not load gallery: '+e.message);}
+function adminLogin(){apiPost({action:'loginAdmin',password:$('adminPassword').value}).then(v=>{adminToken=v.token;$('loginBox').classList.add('hidden');$('adminPanel').classList.remove('hidden');loadAdmin();}).catch(e=>msg('loginStatus',e.message));}
+function loadAdmin(){$('adminPhotos').innerHTML='<p class="muted">Loading submissions…</p>';apiPost({action:'getAdminPhotos',token:adminToken,day:$('adminDay').value,status:$('adminStatus').value}).then(items=>{if(!items.length){$('adminPhotos').innerHTML='<p class="muted">No matching submissions.</p>';return;}$('adminPhotos').innerHTML=items.map(p=>`<article class="photo"><img loading="lazy" src="${p.imageUrl}" alt="${esc(p.name)}"><div class="meta"><b>${esc(p.name)}</b><br>${esc(p.day)} · ${esc(p.contributor)} · ${esc(p.category)}<br><span class="pill">${esc(p.status)}</span><br>${esc(p.uploadedAt)}</div><div class="review-actions">${p.status==='Pending'?`<button onclick="review('${p.id}','Approved')">Approve</button><button class="danger" onclick="review('${p.id}','Rejected')">Reject</button>`:''}<button class="danger" onclick="removePhoto('${p.id}')">Delete</button></div></article>`).join('');}).catch(e=>$('adminPhotos').textContent=e.message);}
+function review(id,d){apiPost({action:'reviewPhoto',token:adminToken,photoId:id,decision:d}).then(()=>{loadAdmin();loadGallery();}).catch(e=>alert(e.message));}
+function removePhoto(id){if(!confirm('Move this photo to Drive trash?'))return;apiPost({action:'deletePhoto',token:adminToken,photoId:id}).then(loadAdmin).catch(e=>alert(e.message));}
 function logout(){adminToken='';$('adminPanel').classList.add('hidden');$('loginBox').classList.remove('hidden');$('adminPassword').value='';}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 loadGallery();
