@@ -257,7 +257,9 @@ function doPost(e) {
       case 'submitPhotos': result = submitPhotos(body.payload || {}); break;
       case 'loginAdmin': result = { token: loginAdmin(body.password || '') }; break;
       case 'getAdminPhotos': result = getAdminPhotos(body.token, body.day || '', body.status || ''); break;
-      case 'reviewPhoto': result = reviewPhoto(body.token, body.photoId, body.decision); break;\n      case 'changePhotoDay': result = changePhotoDay(body.token, body.photoId, body.day); break;\n      case 'approveAll': result = approveAll(body.token, body.day); break;
+      case 'reviewPhoto': result = reviewPhoto(body.token, body.photoId, body.decision); break;
+      case 'changePhotoDay': result = changePhotoDay(body.token, body.photoId, body.day); break;
+      case 'approveAll': result = approveAll(body.token, body.day); break;
       case 'deletePhoto': result = deletePhoto(body.token, body.photoId); break;
       default: throw new Error('Unknown API action.');
     }
