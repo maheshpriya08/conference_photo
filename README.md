@@ -7,16 +7,27 @@ Three separate day galleries and upload categories, with private moderation and 
 2. In setAdminPassword(), replace the placeholder with a long unique secret.
 3. Run setupPortal() and authorize Drive/Sheets. Run setAdminPassword() once.
 4. Deploy as Web App: Execute as **Me**, access **Anyone**. Copy the deployment URL ending in /exec.
-5. After any Code.gs change, deploy a new version or edit the existing deployment to use the new version.
+5. If you edit Code.gs later, deploy a new version or update the existing deployment.
 
-## 2. Configure Vercel frontend
-1. In index.html, replace PASTE_APPS_SCRIPT_WEB_APP_URL_HERE with the Apps Script /exec URL.
-2. Commit and push the files in this repository.
-3. Import this repository in Vercel. Framework preset: Other; build command can remain blank; output directory: .
+## 2. Vercel deployment
+1. Import this GitHub repository into Vercel.
+2. Framework Preset: **Other**. Build command: leave empty. Output directory: `.`.
+3. In Vercel → Project → Settings → Environment Variables, add:
+   - Name: `APPS_SCRIPT_URL`
+   - Value: your Apps Script Web App URL ending in `/exec`
+   - Environments: Production, Preview, Development
+4. Redeploy after adding the variable.
 
-## Notes
-- Public uploads are anonymous; current limits are 5 photos per request, 8 MB each, JPG/PNG/WEBP.
-- Approved files become Anyone-with-link Viewer. Pending/rejected files remain private.
-- Add CAPTCHA / anti-abuse controls before broad public distribution. Apps Script quotas apply.
-- The admin area uses a shared secret login; protect the admin password and consider stronger identity-based admin authentication for production.
-- Obtain contributor permission before publishing identifiable people, particularly minors.
+The frontend calls the same-origin `/api/portal` function. The serverless function proxies requests to Apps Script, avoiding browser cross-origin restrictions.
+
+## Upload handling
+- The browser converts selected images to JPEG, resizes the longest edge to at most 1800px, compresses to below 2.4 MB where possible, and submits files one at a time.
+- Up to 5 photos can be selected per form submission; the UI sends each as an individual request.
+- Approved files are shared as Anyone-with-link Viewer. Pending/rejected photos remain private.
+- Apps Script and Vercel quotas apply. Test uploads on your Vercel deployment before distributing the QR code.
+
+## Security
+- Public anonymous upload is subject to Apps Script deployment policy.
+- Add CAPTCHA / stronger abuse controls before broad public distribution.
+- The admin area uses a shared-secret login; use a long unique password and keep it private. For higher-security production use, implement identity-based admin access.
+- Obtain contributor permission before publishing identifiable people, especially minors.
