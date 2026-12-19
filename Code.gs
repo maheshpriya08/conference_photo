@@ -1,7 +1,7 @@
 const CONFIG = {
   EVENT_NAME: 'Srinivasa Ramanujan Conference 2026',
   ROOT_FOLDER: 'Srinivasa Ramanujan Conference 2026 - Photo Portal',
-  DAYS: ['Day 1', 'Day 2', 'Day 3'],
+  DAYS: ['Day 1', 'Day 2', 'Day 3', 'Other Day'],
   MAX_FILE_BYTES: 8 * 1024 * 1024,
   MAX_FILES_PER_UPLOAD: 5,
   ALLOWED_MIME: ['image/jpeg', 'image/png', 'image/webp'],
