@@ -3,7 +3,7 @@ const CONFIG = {
   ROOT_FOLDER: 'Srinivasa Ramanujan Conference 2026 - Photo Portal',
   DAYS: ['Day 1', 'Day 2', 'Day 3', 'Other Day'],
   MAX_FILE_BYTES: 8 * 1024 * 1024,
-  MAX_FILES_PER_UPLOAD: 5,
+  MAX_FILES_PER_UPLOAD: 20,
   ALLOWED_MIME: ['image/jpeg', 'image/png', 'image/webp'],
   SHEET_NAME: 'Photo Submissions'
 };
