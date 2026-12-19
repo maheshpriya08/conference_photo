@@ -44,25 +44,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <label for="adminStatus">Filter by status</label><select id="adminStatus" onchange="loadAdmin()"><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></select><div id="adminPhotos" class="grid"></div></div></section>
 </main><footer>Srinivasa Ramanujan Conference 2026 · Moments &amp; Memories</footer>
 <script>
-const API_URL = (window.PORTAL_API_URL || '').trim(); // Set this to your Apps Script /exec URL.
-function apiPost(payload) {
-  if (!API_URL) return Promise.reject(new Error('Portal backend is not configured yet. Set the Apps Script Web App URL in API_URL.'));
-  return fetch(API_URL, { method:'POST', redirect:'follow', body:JSON.stringify(payload) })
-    .then(r=>r.text()).then(t=>{ let v; try { v=JSON.parse(t); } catch(e) { throw new Error('Backend response was not JSON. Check Apps Script deployment.'); }
-      if (!v.ok) throw new Error(v.error || 'Backend request failed.'); return v.data; });
-}
-function apiGallery(day) {
-  if (!API_URL) return Promise.reject(new Error('Portal backend is not configured yet.'));
-  return new Promise((resolve,reject)=>{
-    const cb='portalGallery_'+Date.now()+'_'+Math.floor(Math.random()*100000);
-    const s=document.createElement('script');
-    const cleanup=()=>{try{delete window[cb];}catch(e){} s.remove();};
-    window[cb]=v=>{cleanup(); if(v&&v.ok)resolve(v.data); else reject(new Error(v&&v.error||'Gallery request failed'));};
-    s.onerror=()=>{cleanup();reject(new Error('Could not contact photo gallery backend.'));};
-    s.src=API_URL+'?action=gallery&day='+encodeURIComponent(day)+'&callback='+cb;
-    document.body.appendChild(s);
-  });
-}
 // Set this to the deployed Google Apps Script Web App URL ending in /exec.
 const API_URL = '/api/portal';
 function apiPost(body){
