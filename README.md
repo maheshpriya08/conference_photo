@@ -10,13 +10,14 @@ Three separate day galleries and upload categories, with private moderation and 
 5. If you edit Code.gs later, deploy a new version or update the existing deployment.
 
 ## 2. Vercel deployment
-1. Import this GitHub repository into Vercel.
-2. Framework Preset: **Other**. Build command: leave empty. Output directory: `.`.
-3. In Vercel → Project → Settings → Environment Variables, add:
+1. The deployable static homepage is also stored at `public/index.html` (Vercel serves static assets from `public`).
+2. Import this GitHub repository into Vercel.
+3. Framework Preset: **Other**. Build command: leave empty. Output directory: leave blank/default.
+4. In Vercel → Project → Settings → Environment Variables, add:
    - Name: `APPS_SCRIPT_URL`
    - Value: your Apps Script Web App URL ending in `/exec`
    - Environments: Production, Preview, Development
-4. Redeploy after adding the variable.
+5. Redeploy after adding the variable.
 
 The frontend calls the same-origin `/api/portal` function. The serverless function proxies requests to Apps Script, avoiding browser cross-origin restrictions.
 
