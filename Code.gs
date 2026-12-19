@@ -8,7 +8,17 @@ const CONFIG = {
   SHEET_NAME: 'Photo Submissions'
 };
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.action === 'gallery') {
+    const day = String(e.parameter.day || '');
+    const callback = String(e.parameter.callback || '');
+    const payload = JSON.stringify({ ok: true, data: getPublicGallery(day) });
+    if (callback && /^[A-Za-z_$][0-9A-Za-z_$\.]*$/.test(callback)) {
+      return ContentService.createTextOutput(callback + '(' + payload + ');')
+        .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    }
+    return ContentService.createTextOutput(payload).setMimeType(ContentService.MimeType.JSON);
+  }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(CONFIG.EVENT_NAME + ' | Moments & Memories')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
@@ -151,4 +161,39 @@ function requireAdmin_(token) {
 function sha256_(value) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, value)
     .map(b => ('0' + ((b + 256) % 256).toString(16)).slice(-2)).join('');
+}
+
+
+// HTTP API adapter for Vercel-hosted frontend.
+// Deploy this Apps Script as a Web App (execute as owner; access Anyone).
+function doPost(e) {
+  try {
+    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const action = String(body.action || '');
+    let result;
+    switch (action) {
+      case 'submitPhotos':
+        result = submitPhotos(body.payload || {});
+        break;
+      case 'loginAdmin':
+        result = { token: loginAdmin(body.password || '') };
+        break;
+      case 'getAdminPhotos':
+        result = getAdminPhotos(body.token, body.day || '', body.status || '');
+        break;
+      case 'reviewPhoto':
+        result = reviewPhoto(body.token, body.photoId, body.decision);
+        break;
+      case 'deletePhoto':
+        result = deletePhoto(body.token, body.photoId);
+        break;
+      default:
+        throw new Error('Unknown API action.');
+    }
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, data: result }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err && err.message || err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
 }
