@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html><head>
-<meta name="description" content="Srinivasa Ramanujan Conference 2026 community photo upload and gallery." /><base target="_top"><style>
+<meta name="description" content="Srinivasa Ramanujan Conference 2026 community photo upload and gallery." /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><base target="_top"><style>
 :root{--blue:#1456a0;--blue2:#2377d4;--ink:#14243a;--muted:#64748b;--line:#e5edf6;--bg:#f5f8fc}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,sans-serif}
 header{background:linear-gradient(120deg,#103d78,#2478ce);color:white;padding:38px 20px 32px;text-align:center}
@@ -24,6 +24,66 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 @media(max-width:600px){header{padding-top:30px}.card{padding:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.photo img{height:140px}}
 
 /* Vercel deployment API settings */
+
+
+/* Mobile-first usability improvements */
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit}
+button{min-height:44px;touch-action:manipulation}
+input,select{min-height:46px;font-size:16px}
+img{max-width:100%}
+#uploadBtn{width:100%;margin-top:8px}
+#files{max-width:100%;padding:10px;background:#fff}
+#galleryTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#galleryTabs button{padding:10px 6px;min-width:0;white-space:normal}
+#gallerySection>.row{align-items:center}
+#gallerySection>.row>button{flex:0 0 auto}
+#adminPanel>.row{align-items:center}
+#adminPanel>.row h2{flex-basis:100%;margin:0 0 4px}
+#adminPanel>.row button{flex:1}
+.review-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.review-actions button{min-height:44px}
+#approveAllBtn{width:100%}
+.photo label{padding:0 10px}
+.photo select{margin-bottom:8px}
+@media(max-width:640px){
+  header{padding:28px 16px 24px}
+  .eyebrow{font-size:10px;letter-spacing:.12em}
+  h1{font-size:clamp(25px,8vw,34px);overflow-wrap:anywhere}
+  .sub{font-size:14px}
+  .wrap{padding:12px 10px 34px}
+  .card{padding:15px;border-radius:14px;margin:12px 0}
+  .card h2{font-size:21px;line-height:1.2}
+  .card p{overflow-wrap:anywhere}
+  .drop{padding:16px 10px}
+  .drop input[type=file]{font-size:14px}
+  .row{align-items:stretch}
+  .row>*{min-width:0}
+  #gallerySection>.row{display:flex;flex-direction:column;align-items:stretch}
+  #gallerySection>.row>button{width:100%}
+  #galleryTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #galleryHeading{font-size:18px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .photo{min-width:0;border-radius:10px}
+  .photo img{height:clamp(110px,30vw,160px)}
+  .meta{padding:8px;font-size:11px;overflow-wrap:anywhere}
+  .admin{margin-top:24px;padding-top:14px}
+  #adminPanel>.row{display:grid;grid-template-columns:1fr 1fr}
+  #adminPanel>.row h2{grid-column:1/-1}
+  #adminPanel>.row button{width:100%}
+  #adminPanel select,#loginBox input{width:100%}
+  #approveAllBtn{font-size:14px;padding:12px}
+  footer{padding:18px 12px}
+}
+@media(max-width:360px){
+  .grid{grid-template-columns:1fr}
+  .photo img{height:190px}
+  #galleryTabs{grid-template-columns:1fr 1fr}
+  .review-actions{grid-template-columns:1fr}
+}
+@media(hover:none){
+  button:hover{filter:none}
+}
 
 </style></head><body>
 <header><div class="eyebrow">SASTRA • Conference Photo Collection</div><h1>Srinivasa Ramanujan Conference 2026</h1><p class="sub">Moments &amp; Memories — Capture. Upload. Share.</p>
