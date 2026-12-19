@@ -64,23 +64,29 @@ function apiGallery(day) {
   });
 }
 // Set this to the deployed Google Apps Script Web App URL ending in /exec.
-const API_URL = 'PASTE_APPS_SCRIPT_WEB_APP_URL_HERE';
+const API_URL = '/api/portal';
 function apiPost(body){
-  if(!API_URL || API_URL.indexOf('PASTE_')===0) return Promise.reject(new Error('Backend is not configured. Add your Apps Script Web App URL to API_URL.'));
-  return fetch(API_URL,{method:'POST',body:JSON.stringify(body),redirect:'follow'})
-    .then(r=>r.text()).then(t=>{let v;try{v=JSON.parse(t)}catch(e){throw new Error('Backend response is not JSON. Check the Apps Script deployment.')}if(!v.ok)throw new Error(v.error||'Request failed');return v.data;});
+  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(r=>r.json()).then(v=>{if(!v.ok)throw new Error(v.error||'Request failed');return v.data;});
 }
 function apiGallery(day){
-  if(!API_URL || API_URL.indexOf('PASTE_')===0) return Promise.reject(new Error('Backend is not configured. Add your Apps Script Web App URL to API_URL.'));
-  return new Promise((resolve,reject)=>{const cb='gallery_'+Date.now()+'_'+Math.floor(Math.random()*1e6);const s=document.createElement('script');const clean=()=>{try{delete window[cb]}catch(e){}s.remove()};window[cb]=v=>{clean();v&&v.ok?resolve(v.data):reject(new Error(v&&v.error||'Gallery request failed'))};s.onerror=()=>{clean();reject(new Error('Could not load the gallery.'))};s.src=API_URL+'?action=gallery&day='+encodeURIComponent(day)+'&callback='+cb;document.body.appendChild(s)});
+  return fetch(API_URL+'?action=gallery&day='+encodeURIComponent(day)).then(r=>r.json()).then(v=>{if(!v.ok)throw new Error(v.error||'Gallery request failed');return v.data;});
+}
+async function compressPhoto(file){
+  const image=await new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Could not read '+file.name))};img.src=url});
+  const scale=Math.min(1,1800/Math.max(image.width,image.height));const canvas=document.createElement('canvas');canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+  let quality=.82,blob=await new Promise(res=>canvas.toBlob(res,'image/jpeg',quality));
+  while(blob && blob.size>2400000 && quality>.48){quality-=.08;blob=await new Promise(res=>canvas.toBlob(res,'image/jpeg',quality));}
+  if(!blob || blob.size>2400000)throw new Error(file.name+' is too large even after compression.');
+  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({name:file.name.replace(/\\.[^.]+$/,'')+'.jpg',mimeType:'image/jpeg',data:String(reader.result).split(',')[1]});reader.onerror=reject;reader.readAsDataURL(blob)});
 }
 let adminToken='',galleryDay='Day 1';const $=id=>document.getElementById(id);
 $('files').addEventListener('change',()=>{const fs=[...$('files').files];$('fileNames').textContent=fs.length?fs.length+' file(s) selected: '+fs.map(f=>f.name).join(', '):'';});
 function showUpload(){$('upload').scrollIntoView({behavior:'smooth'});}function showGallery(){$('gallerySection').scrollIntoView({behavior:'smooth'});}
 function msg(id,t){const e=$(id);e.textContent=t;e.style.display='block';}
 function readFile(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res({name:f.name,mimeType:f.type,data:String(r.result).split(',')[1]});r.onerror=rej;r.readAsDataURL(f);});}
-async function uploadPhotos(){const fs=[...$('files').files];if(!fs.length){msg('uploadStatus','Please select at least one photo.');return;}if(fs.length>5){msg('uploadStatus','Maximum 5 photos per upload.');return;}if(fs.some(f=>f.size>8*1024*1024)){msg('uploadStatus','Each photo must be 8 MB or smaller.');return;}
-$('uploadBtn').disabled=true;$('uploadBtn').textContent='Uploading…';try{const encoded=await Promise.all(fs.map(readFile));const out=await apiPost({action:'submitPhotos',payload:{day:$('day').value,contributor:$('contributor').value,category:$('category').value,files:encoded,website:$('website').value}});msg('uploadStatus',out.message+' They will appear after review.');$('files').value='';$('fileNames').textContent='';}catch(e){msg('uploadStatus','Upload failed: '+(e.message||e));}finally{$('uploadBtn').disabled=false;$('uploadBtn').textContent='Submit Photos';}}
+async function uploadPhotos(){const fs=[...$('files').files];if(!fs.length){msg('uploadStatus','Please select at least one photo.');return;}if(fs.length>5){msg('uploadStatus','Maximum 5 photos per submission.');return;}
+$('uploadBtn').disabled=true;$('uploadBtn').textContent='Preparing photos…';let sent=0;try{for(const file of fs){const encoded=await compressPhoto(file);$('uploadBtn').textContent='Uploading '+(sent+1)+' of '+fs.length+'…';const out=await apiPost({action:'submitPhotos',payload:{day:$('day').value,contributor:$('contributor').value,category:$('category').value,files:[encoded],website:$('website').value}});sent++;msg('uploadStatus',sent+' of '+fs.length+' photo(s) uploaded. '+(sent===fs.length?'They will appear after review.':''));} $('files').value='';$('fileNames').textContent='';}catch(e){msg('uploadStatus','Upload stopped after '+sent+' photo(s): '+(e.message||e));}finally{$('uploadBtn').disabled=false;$('uploadBtn').textContent='Submit Photos';}}
 function setGalleryDay(day,btn){galleryDay=day;document.querySelectorAll('#galleryTabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');loadGallery();}
 function loadGallery(){$('galleryHeading').textContent=galleryDay+' Gallery';$('gallery').innerHTML='<p class="muted">Loading…</p>';apiGallery(galleryDay).then(items=>{if(!items.length){$('gallery').innerHTML='<p class="muted">No approved photos for '+galleryDay+' yet.</p>';return;}$('gallery').innerHTML=items.map(p=>`<article class="photo"><a href="${p.viewUrl}" target="_blank" rel="noopener"><img loading="lazy" src="${p.imageUrl}" alt="${esc(p.name)}"></a><div class="meta"><b>${esc(p.category)}</b><br>Shared by ${esc(p.contributor)}</div></article>`).join('');}).catch(e=>$('gallery').textContent='Could not load gallery: '+e.message);}
 function adminLogin(){apiPost({action:'loginAdmin',password:$('adminPassword').value}).then(v=>{adminToken=v.token;$('loginBox').classList.add('hidden');$('adminPanel').classList.remove('hidden');loadAdmin();}).catch(e=>msg('loginStatus',e.message));}
