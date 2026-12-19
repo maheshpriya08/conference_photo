@@ -1,0 +1,6 @@
+{
+  "name": "sastra-conference-photo-portal",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "build": "echo 'Static site ready for Vercel deployment'" }
+}
