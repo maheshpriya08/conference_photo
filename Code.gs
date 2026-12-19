@@ -137,6 +137,54 @@ function reviewPhoto(token, photoId, decision) {
   throw new Error('Photo not found.');
 }
 
+function changePhotoDay(token, photoId, newDay) {
+  requireAdmin_(token);
+  newDay = String(newDay || '');
+  if (CONFIG.DAYS.indexOf(newDay) === -1) throw new Error('Invalid conference day.');
+  const sh = getSheet_(), values = sh.getDataRange().getValues();
+  const props = PropertiesService.getScriptProperties();
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][0]) !== String(photoId)) continue;
+    const oldDay = String(values[i][1]);
+    if (oldDay === newDay) return 'No change needed.';
+    const status = String(values[i][7]);
+    const file = DriveApp.getFileById(String(values[i][5]));
+    const suffix = status.toUpperCase();
+    const sourceId = props.getProperty(oldDay.replace(' ', '_') + '_' + suffix + '_ID');
+    const targetId = props.getProperty(newDay.replace(' ', '_') + '_' + suffix + '_ID');
+    if (!sourceId || !targetId) throw new Error('Day folders are not configured. Run setupPortal() in Apps Script.');
+    DriveApp.getFolderById(targetId).addFile(file);
+    DriveApp.getFolderById(sourceId).removeFile(file);
+    sh.getRange(i + 1, 2).setValue(newDay);
+    return 'Photo moved to ' + newDay + '.';
+  }
+  throw new Error('Photo not found.');
+}
+
+function approveAll(token, day) {
+  requireAdmin_(token);
+  day = String(day || '');
+  if (day && CONFIG.DAYS.indexOf(day) === -1) throw new Error('Invalid conference day.');
+  const sh = getSheet_(), values = sh.getDataRange().getValues();
+  const props = PropertiesService.getScriptProperties();
+  let count = 0;
+  for (let i = 1; i < values.length; i++) {
+    if (String(values[i][7]) !== 'Pending' || (day && String(values[i][1]) !== day)) continue;
+    const photoDay = String(values[i][1]);
+    const file = DriveApp.getFileById(String(values[i][5]));
+    const prefix = photoDay.replace(' ', '_');
+    const sourceId = props.getProperty(prefix + '_PENDING_ID');
+    const targetId = props.getProperty(prefix + '_APPROVED_ID');
+    if (!sourceId || !targetId) throw new Error('Day folders are not configured. Run setupPortal() in Apps Script.');
+    DriveApp.getFolderById(targetId).addFile(file);
+    DriveApp.getFolderById(sourceId).removeFile(file);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    sh.getRange(i + 1, 8).setValue('Approved');
+    count++;
+  }
+  return {count: count, message: count + ' pending photo(s) approved' + (day ? ' for ' + day : ' across all days') + '.'};
+}
+
 function deletePhoto(token, photoId) {
   requireAdmin_(token);
   const sh = getSheet_(), values = sh.getDataRange().getValues();
@@ -209,7 +257,7 @@ function doPost(e) {
       case 'submitPhotos': result = submitPhotos(body.payload || {}); break;
       case 'loginAdmin': result = { token: loginAdmin(body.password || '') }; break;
       case 'getAdminPhotos': result = getAdminPhotos(body.token, body.day || '', body.status || ''); break;
-      case 'reviewPhoto': result = reviewPhoto(body.token, body.photoId, body.decision); break;
+      case 'reviewPhoto': result = reviewPhoto(body.token, body.photoId, body.decision); break;\n      case 'changePhotoDay': result = changePhotoDay(body.token, body.photoId, body.day); break;\n      case 'approveAll': result = approveAll(body.token, body.day); break;
       case 'deletePhoto': result = deletePhoto(body.token, body.photoId); break;
       default: throw new Error('Unknown API action.');
     }
