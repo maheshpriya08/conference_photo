@@ -197,3 +197,24 @@ function doPost(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 }
+
+
+// JSON API for a separate Vercel-hosted frontend.
+// Deploy this Apps Script as a Web App: execute as owner, access Anyone.
+function doPost(e) {
+  try {
+    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    let result;
+    switch (String(body.action || '')) {
+      case 'submitPhotos': result = submitPhotos(body.payload || {}); break;
+      case 'loginAdmin': result = { token: loginAdmin(body.password || '') }; break;
+      case 'getAdminPhotos': result = getAdminPhotos(body.token, body.day || '', body.status || ''); break;
+      case 'reviewPhoto': result = reviewPhoto(body.token, body.photoId, body.decision); break;
+      case 'deletePhoto': result = deletePhoto(body.token, body.photoId); break;
+      default: throw new Error('Unknown API action.');
+    }
+    return ContentService.createTextOutput(JSON.stringify({ok:true,data:result})).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ok:false,error:String(err && err.message || err)})).setMimeType(ContentService.MimeType.JSON);
+  }
+}
